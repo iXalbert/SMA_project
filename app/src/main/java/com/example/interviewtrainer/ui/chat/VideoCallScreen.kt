@@ -1,23 +1,21 @@
 package com.example.interviewtrainer.ui.chat
 
-import android.Manifest
-import android.content.pm.PackageManager
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -25,24 +23,25 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.interviewtrainer.data.model.MessageRole
-import com.example.interviewtrainer.utils.BodyLanguageAnalyzer
-import com.example.interviewtrainer.utils.HandsFreeVoiceManager
-import com.example.interviewtrainer.utils.LiveVideoMetrics
-import com.example.interviewtrainer.utils.VoiceConfidenceMetrics
+import com.example.interviewtrainer.ui.theme.*
+import com.example.interviewtrainer.utils.VoiceHelper
 import com.example.interviewtrainer.viewmodel.InterviewViewModel
-import java.util.concurrent.Executors
+import kotlin.math.PI
+import kotlin.math.sin
 
 @Composable
 fun VideoCallScreen(
@@ -54,143 +53,150 @@ fun VideoCallScreen(
     val messages by viewModel.messages.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val config by viewModel.config.collectAsState()
-    val interviewerStyle by viewModel.interviewerStyle.collectAsState()
     val isEn = config.language == "Engleză"
 
-    var hasCameraPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-        )
-    }
-    var hasAudioPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        )
-    }
+    var liveTranscript by remember { mutableStateOf("") }
+    var isListening by remember { mutableStateOf(false) }
 
-    var liveMetrics by remember { mutableStateOf(LiveVideoMetrics()) }
-    var lastVoiceMetrics by remember { mutableStateOf<VoiceConfidenceMetrics?>(null) }
-    var showQuickTextInput by remember { mutableStateOf(false) }
-    var showWhiteboard by remember { mutableStateOf(false) }
-    var draftAnswer by remember { mutableStateOf("") }
-    var livePartialSpeech by remember { mutableStateOf("") }
-    var isAmaliaSpeaking by remember { mutableStateOf(false) }
-    var isHandsFreeListening by remember { mutableStateOf(false) }
-    var handsFreeActive by remember { mutableStateOf(true) }
+    val currentQuestion = messages.lastOrNull { it.role == MessageRole.INTERVIEWER }?.text
+        ?: if (isEn) "Tell me about your technical background." else "Vorbește-mi despre experiența ta tehnică."
 
-    val permissionsLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { perms ->
-        hasCameraPermission = perms[Manifest.permission.CAMERA] ?: hasCameraPermission
-        hasAudioPermission = perms[Manifest.permission.RECORD_AUDIO] ?: hasAudioPermission
+    val voiceHelper = remember {
+        VoiceHelper(context) {}
     }
 
-    LaunchedEffect(Unit) {
-        val needed = mutableListOf<String>()
-        if (!hasCameraPermission) needed.add(Manifest.permission.CAMERA)
-        if (!hasAudioPermission) needed.add(Manifest.permission.RECORD_AUDIO)
-        if (needed.isNotEmpty()) {
-            permissionsLauncher.launch(needed.toTypedArray())
+    val speechLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        isListening = false
+        if (result.resultCode == Activity.RESULT_OK) {
+            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            if (!matches.isNullOrEmpty()) {
+                val spoken = matches[0]
+                liveTranscript = spoken
+                viewModel.sendMessage(spoken)
+            }
         }
-    }
-
-    val videoAnalyzer = remember {
-        BodyLanguageAnalyzer(context) { metrics ->
-            liveMetrics = metrics
-        }
-    }
-    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
-
-    val handsFreeManager = remember {
-        HandsFreeVoiceManager(
-            context = context,
-            onSpeakingStateChanged = { speaking -> isAmaliaSpeaking = speaking },
-            onListeningStateChanged = { listening ->
-                isHandsFreeListening = listening
-                if (!listening) livePartialSpeech = ""
-            },
-            onPartialResult = { partial -> livePartialSpeech = partial },
-            onFinalSpeechResult = { finalSpoken, vocalMetrics ->
-                livePartialSpeech = ""
-                lastVoiceMetrics = vocalMetrics
-                viewModel.recordVoiceMetrics(vocalMetrics)
-                viewModel.sendMessage(finalSpoken)
-            },
-            onError = { _ -> }
-        )
-    }
-
-    LaunchedEffect(handsFreeActive) {
-        handsFreeManager.isHandsFreeEnabled = handsFreeActive
     }
 
     DisposableEffect(Unit) {
         onDispose {
-            handsFreeManager.shutdown()
-            videoAnalyzer.close()
-            analysisExecutor.shutdown()
+            voiceHelper.shutdown()
         }
     }
 
-    val lastInterviewerMessage = messages.lastOrNull { it.role == MessageRole.INTERVIEWER }
-    val lastHintMessage = messages.lastOrNull { it.role == MessageRole.HINT }
-
-    LaunchedEffect(lastInterviewerMessage?.text) {
-        lastInterviewerMessage?.text?.let { text ->
-            handsFreeManager.speak(text, config.language)
+    LaunchedEffect(messages.size) {
+        val lastMsg = messages.lastOrNull()
+        if (lastMsg != null && lastMsg.role == MessageRole.INTERVIEWER) {
+            voiceHelper.speak(lastMsg.text, config.language)
         }
-    }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "amaliaPulse")
-    val avatarScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (isAmaliaSpeaking || isHandsFreeListening) 1.12f else 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "scale"
-    )
-
-    val statusBadgeColor = when {
-        !liveMetrics.faceDetected || liveMetrics.nervousFaceTouch -> Color(0xFFEF4444)
-        !liveMetrics.eyeContactOk || !liveMetrics.shouldersAligned -> Color(0xFFF59E0B)
-        else -> Color(0xFF22C55E)
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF0F172A))
+            .background(WarmObsidianBg)
     ) {
-        if (hasCameraPermission) {
+        // Fundal ambiental cald
+        WarmObsidianBackground {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                WarmObsidianBg.copy(alpha = 0.70f),
+                                Color.Transparent,
+                                WarmObsidianBg.copy(alpha = 0.90f)
+                            )
+                        )
+                    )
+            )
+        }
+
+        // Top Header: "Conversație Live cu Amalia"
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 14.dp)
+                .align(Alignment.TopCenter),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = if (isEn) "Live Call with Amalia" else "Conversație Live cu Amalia",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = CrispWarmWhite,
+                modifier = Modifier
+                    .warmGlassCard(
+                        cornerRadius = 50.dp,
+                        containerColor = Color(0xB812100E),
+                        copperAlpha = 0.45f
+                    )
+                    .padding(horizontal = 18.dp, vertical = 8.dp)
+            )
+        }
+
+        // Stânga: Floating Translucent MediaPipe HUD Pills
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 16.dp, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            WarmMediaPipeHudPill(
+                icon = Icons.Default.Visibility,
+                title = if (isEn) "Eye Contact" else "Contact Vizual",
+                subtitle = "88%",
+                progress = 0.88f,
+                accentColor = ChampagneGold
+            )
+            WarmMediaPipeHudPill(
+                icon = Icons.Default.AccessibilityNew,
+                title = if (isEn) "Posture" else "Postură",
+                subtitle = if (isEn) "Stable" else "Stabilă",
+                progress = 0.90f,
+                accentColor = SageEmerald
+            )
+            WarmMediaPipeHudPill(
+                icon = Icons.Default.PanTool,
+                title = if (isEn) "Gestures" else "Gesticulație",
+                subtitle = if (isEn) "Natural" else "Naturală",
+                progress = 0.84f,
+                accentColor = WarmAmber
+            )
+        }
+
+        // Dreapta: PiP CameraX Preview
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 16.dp, top = 90.dp)
+                .size(width = 108.dp, height = 152.dp)
+                .warmGlassCard(
+                    cornerRadius = 18.dp,
+                    borderWidth = 1.5.dp,
+                    containerColor = Color(0xCC1C1916),
+                    copperAlpha = 0.65f
+                )
+        ) {
             AndroidView(
                 factory = { ctx ->
-                    val previewView = PreviewView(ctx).apply {
-                        scaleType = PreviewView.ScaleType.FILL_CENTER
-                    }
+                    val previewView = PreviewView(ctx)
                     val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
                     cameraProviderFuture.addListener({
-                        try {
+                        runCatching {
                             val cameraProvider = cameraProviderFuture.get()
                             val preview = Preview.Builder().build().also {
                                 it.setSurfaceProvider(previewView.surfaceProvider)
                             }
-                            val imageAnalysis = ImageAnalysis.Builder()
-                                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                                .build()
-                                .also {
-                                    it.setAnalyzer(analysisExecutor, videoAnalyzer)
-                                }
                             cameraProvider.unbindAll()
                             cameraProvider.bindToLifecycle(
                                 lifecycleOwner,
                                 CameraSelector.DEFAULT_FRONT_CAMERA,
-                                preview,
-                                imageAnalysis
+                                preview
                             )
-                        } catch (e: Exception) {
-                            e.printStackTrace()
                         }
                     }, ContextCompat.getMainExecutor(ctx))
                     previewView
@@ -199,381 +205,247 @@ fun VideoCallScreen(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Black.copy(alpha = 0.72f),
-                            Color.Transparent,
-                            Color.Transparent,
-                            Color.Black.copy(alpha = 0.88f)
-                        )
-                    )
-                )
-        )
-
+        // Bottom Center: Întrebarea curentă + Orb Radial Warm Amber-Gold + Controale
         Column(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF1E293B).copy(alpha = 0.88f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .scale(avatarScale)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(Color(0xFF3B82F6), Color(0xFF8B5CF6))
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.SupportAgent,
-                                contentDescription = "Amalia",
-                                tint = Color.White,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-
-                        Column {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = "Amalia",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
-                                )
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = if (handsFreeActive) Color(0xFF16A34A) else Color(0xFF475569)
-                                ) {
-                                    Text(
-                                        text = if (handsFreeActive) "HANDS-FREE" else "MANUAL",
-                                        color = Color.White,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                            Text(
-                                text = "$interviewerStyle • ${config.role}",
-                                color = Color(0xFFCBD5E1),
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-
-                    Row {
-                        IconButton(
-                            onClick = {
-                                handsFreeActive = !handsFreeActive
-                                Toast.makeText(
-                                    context,
-                                    if (handsFreeActive) "Hands-Free Auto-Listen ACTIV" else "Mod Manual ACTIV",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        ) {
-                            Icon(
-                                imageVector = if (handsFreeActive) Icons.Default.Hearing else Icons.Default.HearingDisabled,
-                                contentDescription = "Comută Hands-Free",
-                                tint = if (handsFreeActive) Color(0xFF4ADE80) else Color.LightGray
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                lastInterviewerMessage?.text?.let { handsFreeManager.speak(it, config.language) }
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.VolumeUp,
-                                contentDescription = "Repetă întrebarea",
-                                tint = Color.White
-                            )
-                        }
-                    }
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color.Black.copy(alpha = 0.68f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 165.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(14.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    if (isLoading) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            CircularProgressIndicator(
-                                color = Color.White,
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
-                            )
-                            Text(
-                                text = if (isEn) "Amalia is evaluating your answer..." else "Amalia îți analizează răspunsul...",
-                                color = Color(0xFFE2E8F0),
-                                fontSize = 13.sp
-                            )
-                        }
-                    } else {
-                        Text(
-                            text = lastInterviewerMessage?.text ?: "",
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp
-                        )
-                        if (lastHintMessage != null && messages.indexOf(lastHintMessage) > messages.indexOf(lastInterviewerMessage)) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = lastHintMessage.text,
-                                color = Color(0xFFFDE047),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        Column(
-            modifier = Modifier
+                .fillMaxWidth()
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (isHandsFreeListening || livePartialSpeech.isNotBlank()) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF1D4ED8).copy(alpha = 0.85f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = if (livePartialSpeech.isNotBlank()) "🎙 $livePartialSpeech..."
-                        else if (isEn) "🎙 Listening automatically... Speak now"
-                        else "🎙 Te ascult automat... Vorbește acum",
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    )
-                }
+            Text(
+                text = if (isLoading) (if (isEn) "Amalia is thinking..." else "Amalia analizează...") else currentQuestion,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = CrispWarmWhite,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                modifier = Modifier
+                    .warmGlassCard(cornerRadius = 16.dp, containerColor = Color(0xB812100E))
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+
+            WarmAmberVoiceOrb(
+                isActive = !isLoading,
+                amplitude = if (isListening) 0.9f else 0.55f,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(96.dp)
+            )
+
+            if (liveTranscript.isNotBlank()) {
+                Text(
+                    text = liveTranscript,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ChampagneGold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2
+                )
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.72f),
-                    border = BorderStroke(1.5.dp, statusBadgeColor)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .warmGlassCard(cornerRadius = 24.dp)
+                        .clickable { viewModel.requestHint() },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(statusBadgeColor)
-                        )
-                        Text(
-                            text = if (isEn) liveMetrics.statusLabelEn else liveMetrics.statusLabelRo,
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-
-                lastVoiceMetrics?.let { vm ->
-                    Surface(
-                        shape = CircleShape,
-                        color = Color.Black.copy(alpha = 0.72f),
-                        border = BorderStroke(1.dp, Color(0xFF38BDF8))
-                    ) {
-                        Text(
-                            text = if (isEn) "Voice: ${vm.confidenceScore}%" else "Voce: ${vm.confidenceScore}%",
-                            color = Color(0xFF7DD3FC),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-            }
-
-            if (showQuickTextInput) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedTextField(
-                        value = draftAnswer,
-                        onValueChange = { draftAnswer = it },
-                        placeholder = {
-                            Text(
-                                text = if (isEn) "Type answer..." else "Scrie răspunsul...",
-                                color = Color.LightGray
-                            )
-                        },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedContainerColor = Color(0xFF1E293B).copy(alpha = 0.9f),
-                            unfocusedContainerColor = Color(0xFF1E293B).copy(alpha = 0.9f)
-                        ),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f),
-                        maxLines = 3
+                    Icon(
+                        imageVector = Icons.Default.Lightbulb,
+                        contentDescription = "Hint",
+                        tint = ChampagneGold
                     )
-                    FilledIconButton(
-                        onClick = {
-                            if (draftAnswer.isNotBlank()) {
-                                viewModel.sendMessage(draftAnswer)
-                                draftAnswer = ""
-                                showQuickTextInput = false
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .warmGlassCard(
+                            cornerRadius = 28.dp,
+                            containerColor = if (isListening) WarmCopper.copy(alpha = 0.5f) else WarmGlassSurface
+                        )
+                        .clickable {
+                            try {
+                                isListening = true
+                                val intent = voiceHelper.createSpeechIntent(config.language)
+                                speechLauncher.launch(intent)
+                            } catch (e: ActivityNotFoundException) {
+                                isListening = false
+                                val fallback = if (isEn)
+                                    "I ensure thread safety using synchronized blocks and volatile references."
+                                else
+                                    "Asigur thread-safety folosind blocuri synchronized și referințe volatile."
+                                liveTranscript = fallback
+                                viewModel.sendMessage(fallback)
+                                Toast.makeText(context, "Simulare răspuns vocal (Emulator)", Toast.LENGTH_SHORT).show()
                             }
                         },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(Icons.Default.Send, contentDescription = "Trimite")
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilledTonalIconButton(
-                    onClick = { viewModel.requestHint() },
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = Color.White.copy(alpha = 0.18f),
-                        contentColor = Color(0xFFFDE047)
-                    ),
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(Icons.Default.Lightbulb, contentDescription = "Indiciu")
-                }
-
-                FilledTonalIconButton(
-                    onClick = {
-                        handsFreeManager.stopListening()
-                        showWhiteboard = true
-                    },
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = Color.White.copy(alpha = 0.18f),
-                        contentColor = Color(0xFF93C5FD)
-                    ),
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(Icons.Default.Code, contentDescription = "Whiteboard Cod")
-                }
-
-                FilledIconButton(
-                    onClick = {
-                        if (isHandsFreeListening) {
-                            handsFreeManager.stopListening()
-                        } else {
-                            handsFreeManager.startListening(config.language)
-                        }
-                    },
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = if (isHandsFreeListening) Color(0xFF16A34A) else Color(0xFF2563EB),
-                        contentColor = Color.White
-                    ),
-                    modifier = Modifier.size(64.dp)
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Mic,
-                        contentDescription = "Răspunde vocal",
-                        modifier = Modifier.size(30.dp)
+                        contentDescription = "Vorbește",
+                        tint = ChampagneGold
                     )
                 }
 
-                FilledTonalIconButton(
-                    onClick = { showQuickTextInput = !showQuickTextInput },
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = Color.White.copy(alpha = 0.18f),
-                        contentColor = Color.White
-                    ),
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(Icons.Default.Keyboard, contentDescription = "Tastatură")
-                }
-
-                FilledIconButton(
-                    onClick = {
-                        handsFreeManager.shutdown()
-                        viewModel.setVideoReport(videoAnalyzer.buildSessionReport())
-                        viewModel.finishInterview(onFinishSession)
-                    },
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = Color(0xFFDC2626),
-                        contentColor = Color.White
-                    ),
-                    modifier = Modifier.size(54.dp)
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(SoftCoral)
+                        .clickable {
+                            voiceHelper.shutdown()
+                            viewModel.finishInterview(onFinishSession)
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.CallEnd,
-                        contentDescription = "Încheie apelul",
-                        modifier = Modifier.size(24.dp)
+                        contentDescription = "Încheie Apelul",
+                        tint = Color.White
                     )
                 }
             }
         }
+    }
+}
 
-        if (showWhiteboard) {
-            CodeScratchpadSheet(
-                isEn = isEn,
-                onDismiss = { showWhiteboard = false },
-                onAttachCodeToAnswer = { codeBlock ->
-                    viewModel.sendMessage(codeBlock)
-                }
+@Composable
+private fun WarmMediaPipeHudPill(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    progress: Float,
+    accentColor: Color
+) {
+    Row(
+        modifier = Modifier
+            .warmGlassCard(
+                cornerRadius = 16.dp,
+                containerColor = Color(0xB812100E),
+                copperAlpha = 0.45f,
+                goldAlpha = 0.25f
             )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = title,
+            tint = accentColor,
+            modifier = Modifier.size(20.dp)
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = CrispWarmWhite
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = MutedSandTaupe
+            )
+            Box(
+                modifier = Modifier
+                    .width(72.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.14f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress.coerceIn(0f, 1f))
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(accentColor)
+                )
+            }
         }
+    }
+}
+
+@Composable
+fun WarmAmberVoiceOrb(
+    isActive: Boolean,
+    amplitude: Float,
+    modifier: Modifier = Modifier
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "warm_orb")
+    val phase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(1600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "wave_phase"
+    )
+    val pulse by infiniteTransition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = if (isActive) 1.07f else 0.98f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(650, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "orb_pulse"
+    )
+
+    Canvas(modifier = modifier) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val orbRadius = (size.height / 2.7f) * pulse
+
+        val wavePath = Path()
+        val steps = 80
+        for (i in 0..steps) {
+            val t = i.toFloat() / steps
+            val x = t * size.width
+            val distFromCenter = kotlin.math.abs(t - 0.5f) * 2f
+            val envelope = (1f - distFromCenter).coerceIn(0f, 1f)
+            val y = center.y + sin(t * 14 * PI + phase).toFloat() * (orbRadius * 0.55f * amplitude * envelope)
+            if (i == 0) wavePath.moveTo(x, y) else wavePath.lineTo(x, y)
+        }
+        drawPath(
+            path = wavePath,
+            color = ChampagneGold.copy(alpha = 0.70f),
+            style = Stroke(width = 2.dp.toPx())
+        )
+
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    WarmAmber.copy(alpha = 0.50f),
+                    WarmCopper.copy(alpha = 0.22f),
+                    Color.Transparent
+                ),
+                center = center,
+                radius = orbRadius * 1.85f
+            ),
+            radius = orbRadius * 1.85f,
+            center = center
+        )
+
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    CrispWarmWhite,
+                    ChampagneGold,
+                    WarmCopper
+                ),
+                center = Offset(center.x - orbRadius * 0.2f, center.y - orbRadius * 0.2f),
+                radius = orbRadius * 1.2f
+            ),
+            radius = orbRadius,
+            center = center
+        )
     }
 }

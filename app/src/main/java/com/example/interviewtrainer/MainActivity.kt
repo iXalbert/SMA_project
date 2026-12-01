@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -62,7 +63,10 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     bottomBar = {
                         if (showBottomBar) {
-                            NavigationBar {
+                            NavigationBar(
+                                containerColor = Color(0xFF171411),
+                                contentColor = Color(0xFFFCD34D)
+                            ) {
                                 navItems.forEach { item ->
                                     NavigationBarItem(
                                         selected = currentRoute == item.route,
@@ -76,7 +80,14 @@ class MainActivity : ComponentActivity() {
                                             }
                                         },
                                         icon = { Icon(item.icon, contentDescription = item.label) },
-                                        label = { Text(item.label) }
+                                        label = { Text(item.label) },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = Color(0xFF12100E),
+                                            selectedTextColor = Color(0xFFFCD34D),
+                                            indicatorColor = Color(0xFFF59E0B),
+                                            unselectedIconColor = Color(0xFFA8A29E),
+                                            unselectedTextColor = Color(0xFFA8A29E)
+                                        )
                                     )
                                 }
                             }

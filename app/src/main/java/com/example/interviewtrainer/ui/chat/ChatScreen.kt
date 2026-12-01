@@ -6,7 +6,9 @@ import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -14,26 +16,20 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.SupportAgent
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.interviewtrainer.data.model.ChatMessage
 import com.example.interviewtrainer.data.model.MessageRole
+import com.example.interviewtrainer.ui.theme.*
 import com.example.interviewtrainer.utils.VoiceHelper
 import com.example.interviewtrainer.viewmodel.InterviewViewModel
 import kotlinx.coroutines.delay
@@ -71,7 +67,7 @@ fun ChatScreen(
             val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
             if (!matches.isNullOrEmpty()) {
                 val spokenText = matches[0]
-                userText = if (userText.isBlank()) spokenText else "$userText $spokenText"
+                userText = if (userText.isBlank()) spokenText else "$userText$spokenText"
             }
         }
     }
@@ -107,191 +103,242 @@ fun ChatScreen(
     val timerFormatted = String.format("%02d:%02d", timerMinutes, timerSecs)
     val timerUrgent = remainingSeconds <= 20
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
-                title = {
-                    Column {
-                        Text(
-                            text = config.role,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${config.experienceLevel} • ${config.language}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                actions = {
-                    if (isTimedMode) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (timerUrgent) Color(0xFFFEE2E2) else MaterialTheme.colorScheme.secondaryContainer,
-                            modifier = Modifier.padding(end = 6.dp)
-                        ) {
+    WarmObsidianBackground {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent
+                    ),
+                    title = {
+                        Column {
+                            Text(
+                                text = config.role,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = CrispWarmWhite
+                            )
+                            Text(
+                                text = "${config.experienceLevel} •${config.language}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MutedSandTaupe
+                            )
+                        }
+                    },
+                    actions = {
+                        if (isTimedMode) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .padding(end = 6.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (timerUrgent) SoftCoral.copy(alpha = 0.22f) else WarmCopper.copy(alpha = 0.22f))
+                                    .border(
+                                        1.dp,
+                                        if (timerUrgent) SoftCoral.copy(alpha = 0.5f) else SoftCopper.copy(alpha = 0.4f),
+                                        RoundedCornerShape(10.dp)
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Timer,
                                     contentDescription = null,
-                                    tint = if (timerUrgent) Color(0xFFDC2626) else MaterialTheme.colorScheme.onSecondaryContainer,
+                                    tint = if (timerUrgent) SoftCoral else ChampagneGold,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
                                     text = timerFormatted,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (timerUrgent) Color(0xFFDC2626) else MaterialTheme.colorScheme.onSecondaryContainer
+                                    color = if (timerUrgent) SoftCoral else ChampagneGold
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 10.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Brush.horizontalGradient(listOf(WarmCopper, WarmAmber)))
+                                .clickable {
+                                    voiceHelper.shutdown()
+                                    viewModel.setVideoReport(null)
+                                    if (userText.isNotBlank()) {
+                                        viewModel.sendMessageAndFinish(userText.trim(), onFinishSession)
+                                        userText = ""
+                                    } else {
+                                        viewModel.finishInterview(onFinishSession)
+                                    }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = WarmObsidianBg,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = if (isEn) "Finish" else "Încheie",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = WarmObsidianBg
                                 )
                             }
                         }
                     }
+                )
+            }
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
+                HorizontalDivider(color = SoftCopper.copy(alpha = 0.2f))
 
-                    FilledTonalButton(
-                        onClick = {
-                            voiceHelper.shutdown()
-                            viewModel.setVideoReport(null)
-                            if (userText.isNotBlank()) {
-                                viewModel.sendMessageAndFinish(userText.trim(), onFinishSession)
-                                userText = ""
-                            } else {
-                                viewModel.finishInterview(onFinishSession)
-                            }
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        modifier = Modifier.padding(end = 8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (isEn) "Finish" else "Încheie",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    itemsIndexed(messages) { index, message ->
+                        val qData = message.questionData
+                        val isBookmarked = qData != null && bookmarks.any { it.questionId == qData.id }
+
+                        ChatBubble(
+                            message = message,
+                            isEn = isEn,
+                            isBookmarked = isBookmarked,
+                            onToggleBookmark = if (qData != null) {
+                                { viewModel.toggleBookmark(qData) }
+                            } else null,
+                            onEditUserMessage = if (message.role == MessageRole.USER) {
+                                {
+                                    editingMessageIndex = index
+                                    editingMessageText = message.text
+                                }
+                            } else null
                         )
                     }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                itemsIndexed(messages) { index, message ->
-                    val qData = message.questionData
-                    val isBookmarked = qData != null && bookmarks.any { it.questionId == qData.id }
-
-                    ChatBubble(
-                        message = message,
-                        isEn = isEn,
-                        isBookmarked = isBookmarked,
-                        onToggleBookmark = if (qData != null) {
-                            { viewModel.toggleBookmark(qData) }
-                        } else null,
-                        onEditUserMessage = if (message.role == MessageRole.USER) {
-                            {
-                                editingMessageIndex = index
-                                editingMessageText = message.text
-                            }
-                        } else null
-                    )
-                }
-
-                if (isLoading) {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(8.dp),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    if (isLoading) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(8.dp),
+                                contentAlignment = Alignment.CenterStart
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier
+                                        .warmGlassCard(cornerRadius = 16.dp)
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = ChampagneGold
+                                    )
                                     Text(
-                                        text = if (isEn) "Interviewer is thinking..." else "Intervievatorul analizează...",
+                                        text = if (isEn) "Amalia is thinking..." else "Amalia analizează...",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MutedSandTaupe
                                     )
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 6.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                // Panou inferior Glassmorphic (Quick Pills + Input + Mic + Send)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .warmGlassCard(
+                            cornerRadius = 24.dp,
+                            containerColor = Color(0xEB181512),
+                            copperAlpha = 0.45f
+                        )
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (!isTimedMode) {
-                            FilledTonalIconButton(
-                                onClick = { viewModel.requestHint() },
-                                enabled = !isLoading,
-                                shape = CircleShape,
-                                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                                ),
-                                modifier = Modifier.size(40.dp)
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(50.dp))
+                                    .background(Color(0xFF241F1B))
+                                    .border(1.dp, ChampagneGold.copy(alpha = 0.4f), RoundedCornerShape(50.dp))
+                                    .clickable(enabled = !isLoading) { viewModel.requestHint() }
+                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
                             ) {
-                                Icon(Icons.Default.Lightbulb, contentDescription = "Indiciu", modifier = Modifier.size(18.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Lightbulb,
+                                    contentDescription = "Indiciu",
+                                    tint = ChampagneGold,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (isEn) "Hint (CtCI)" else "Hint (CtCI)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = CrispWarmWhite
+                                )
                             }
                         }
 
-                        FilledTonalIconButton(
-                            onClick = { showWhiteboard = true },
-                            enabled = !isLoading,
-                            shape = CircleShape,
-                            modifier = Modifier.size(40.dp)
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(50.dp))
+                                .background(Color(0xFF241F1B))
+                                .border(1.dp, SoftCopper.copy(alpha = 0.4f), RoundedCornerShape(50.dp))
+                                .clickable(enabled = !isLoading) { showWhiteboard = true }
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
                         ) {
-                            Icon(Icons.Default.Code, contentDescription = "Whiteboard Cod", modifier = Modifier.size(18.dp))
+                            Icon(
+                                imageVector = Icons.Default.Code,
+                                contentDescription = "Code Scratchpad",
+                                tint = SoftCopper,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Code Scratchpad",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = CrispWarmWhite
+                            )
                         }
+                    }
 
-                        FilledTonalIconButton(
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        IconButton(
                             onClick = {
                                 try {
                                     val intent = voiceHelper.createSpeechIntent(config.language)
@@ -302,18 +349,22 @@ fun ChatScreen(
                                     else
                                         "Aș folosi un HashMap cu complexitate O(1)."
 
-                                    userText = if (userText.isBlank()) simulatedText else "$userText $simulatedText"
+                                    userText = if (userText.isBlank()) simulatedText else "$userText$simulatedText"
                                     Toast.makeText(context, "Simulare dictare vocală (Emulator Mode)", Toast.LENGTH_SHORT).show()
                                 }
                             },
-                            shape = CircleShape,
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            ),
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF26211D))
+                                .border(1.dp, SoftCopper.copy(alpha = 0.4f), CircleShape)
                         ) {
-                            Icon(Icons.Default.Mic, contentDescription = "Dictare Vocală", modifier = Modifier.size(18.dp))
+                            Icon(
+                                imageVector = Icons.Default.Mic,
+                                contentDescription = "Dictare Vocală",
+                                tint = ChampagneGold,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
 
                         OutlinedTextField(
@@ -322,24 +373,45 @@ fun ChatScreen(
                             placeholder = {
                                 Text(
                                     text = if (isEn) "Type or dictate..." else "Scrie sau dictează...",
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MutedSandTaupe
                                 )
                             },
                             shape = RoundedCornerShape(16.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = CrispWarmWhite,
+                                unfocusedTextColor = CrispWarmWhite,
+                                focusedBorderColor = WarmAmber,
+                                unfocusedBorderColor = SoftCopper.copy(alpha = 0.3f),
+                                focusedContainerColor = WarmObsidianBg,
+                                unfocusedContainerColor = WarmObsidianBg
+                            ),
                             modifier = Modifier.weight(1f),
                             maxLines = 4
                         )
 
-                        FilledIconButton(
+                        IconButton(
                             onClick = {
                                 viewModel.sendMessage(userText)
                                 userText = ""
                             },
                             enabled = userText.isNotBlank() && !isLoading,
-                            shape = CircleShape,
-                            modifier = Modifier.size(42.dp)
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (userText.isNotBlank() && !isLoading)
+                                        Brush.linearGradient(listOf(WarmCopper, SoftGold))
+                                    else
+                                        Brush.linearGradient(listOf(Color(0xFF2E2925), Color(0xFF2E2925)))
+                                )
                         ) {
-                            Icon(Icons.Default.Send, contentDescription = "Trimite", modifier = Modifier.size(18.dp))
+                            Icon(
+                                imageVector = Icons.Default.Send,
+                                contentDescription = "Trimite",
+                                tint = if (userText.isNotBlank() && !isLoading) WarmObsidianBg else MutedSandTaupe,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
                 }
@@ -360,10 +432,12 @@ fun ChatScreen(
         if (editingMessageIndex != null) {
             AlertDialog(
                 onDismissRequest = { editingMessageIndex = null },
+                containerColor = Color(0xFF1C1916),
                 title = {
                     Text(
                         text = if (isEn) "Edit Transcribed Answer" else "Corectează răspunsul",
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = CrispWarmWhite
                     )
                 },
                 text = {
@@ -371,6 +445,12 @@ fun ChatScreen(
                         value = editingMessageText,
                         onValueChange = { editingMessageText = it },
                         shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = CrispWarmWhite,
+                            unfocusedTextColor = CrispWarmWhite,
+                            focusedBorderColor = WarmAmber,
+                            unfocusedBorderColor = SoftCopper.copy(alpha = 0.35f)
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                         maxLines = 5
                     )
@@ -382,14 +462,18 @@ fun ChatScreen(
                                 viewModel.updateUserMessage(idx, editingMessageText)
                             }
                             editingMessageIndex = null
-                        }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = WarmAmber,
+                            contentColor = WarmObsidianBg
+                        )
                     ) {
-                        Text(if (isEn) "Save" else "Salvează")
+                        Text(if (isEn) "Save" else "Salvează", fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { editingMessageIndex = null }) {
-                        Text(if (isEn) "Cancel" else "Anulează")
+                        Text(if (isEn) "Cancel" else "Anulează", color = MutedSandTaupe)
                     }
                 }
             )
@@ -417,110 +501,104 @@ fun ChatBubble(
     }
 
     val containerColor = when {
-        isUser -> MaterialTheme.colorScheme.primary
-        isHint -> MaterialTheme.colorScheme.tertiaryContainer
-        else -> MaterialTheme.colorScheme.surface
+        isUser -> UserBubbleCopper
+        isHint -> WarmCopper.copy(alpha = 0.22f)
+        else -> WarmGlassSurface
     }
 
-    val textColor = when {
-        isUser -> MaterialTheme.colorScheme.onPrimary
-        isHint -> MaterialTheme.colorScheme.onTertiaryContainer
-        else -> MaterialTheme.colorScheme.onSurface
+    val borderColor = when {
+        isUser -> SoftCopper.copy(alpha = 0.45f)
+        isHint -> ChampagneGold.copy(alpha = 0.55f)
+        else -> SoftGold.copy(alpha = 0.25f)
     }
-
-    val borderStroke = if (!isUser && !isHint) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    } else null
 
     Box(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = alignment
     ) {
-        Surface(
-            shape = bubbleShape,
-            color = containerColor,
-            border = borderStroke,
-            modifier = Modifier.widthIn(max = 295.dp)
+        Column(
+            modifier = Modifier
+                .widthIn(max = 295.dp)
+                .clip(bubbleShape)
+                .background(containerColor)
+                .border(1.dp, borderColor, bubbleShape)
+                .padding(14.dp)
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                if (!isUser && !isHint) {
+            if (!isUser && !isHint) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp)
+                ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = ChampagneGold,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = if (isEn) "Amalia • AI Interviewer" else "Amalia • Intervievator AI",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = ChampagneGold
+                        )
+                    }
+
+                    if (onToggleBookmark != null) {
+                        IconButton(
+                            onClick = onToggleBookmark,
+                            modifier = Modifier.size(24.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.SupportAgent,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                contentDescription = "Salvează întrebarea",
+                                tint = if (isBookmarked) ChampagneGold else MutedSandTaupe,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Text(
-                                text = if (isEn) "AI Interviewer" else "Intervievator AI",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-
-                        if (onToggleBookmark != null) {
-                            IconButton(
-                                onClick = onToggleBookmark,
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                                    contentDescription = "Salvează întrebarea",
-                                    tint = if (isBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
                         }
                     }
                 }
+            }
 
-                Text(
-                    text = message.text,
-                    color = textColor,
-                    style = MaterialTheme.typography.bodyMedium
-                )
+            Text(
+                text = message.text,
+                color = CrispWarmWhite,
+                style = MaterialTheme.typography.bodyMedium
+            )
 
-                if (isUser && onEditUserMessage != null) {
-                    Spacer(modifier = Modifier.height(6.dp))
+            if (isUser && onEditUserMessage != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .clickable(onClick = onEditUserMessage)
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f),
-                            onClick = onEditUserMessage
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = "Editează răspunsul",
-                                    tint = textColor,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Text(
-                                    text = if (isEn) "Edit" else "Editează",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = textColor
-                                )
-                            }
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Editează răspunsul",
+                            tint = CrispWarmWhite,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(
+                            text = if (isEn) "Edit" else "Editează",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CrispWarmWhite
+                        )
                     }
                 }
             }

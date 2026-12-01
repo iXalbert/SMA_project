@@ -2,52 +2,32 @@ package com.example.interviewtrainer.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Light Theme Palette (Clean Slate & Royal Blue)
-val PrimaryLight = Color(0xFF2563EB)
-val OnPrimaryLight = Color(0xFFFFFFFF)
-val PrimaryContainerLight = Color(0xFFDBEAFE)
-val OnPrimaryContainerLight = Color(0xFF1E3A8A)
+// Fundaluri Warm Obsidian & Espresso
+val WarmObsidianBg = Color(0xFF12100E)
+val DeepEspressoGlow = Color(0xFF291F18)
+val WarmBronzeGlow = Color(0xFF3E2718)
+val PorcelainWarmLightBg = Color(0xFFFAF8F5)
 
-val SecondaryLight = Color(0xFF0D9488)
-val OnSecondaryLight = Color(0xFFFFFFFF)
-val SecondaryContainerLight = Color(0xFFCCFBF1)
-val OnSecondaryContainerLight = Color(0xFF115E59)
+// Suprafețe Glassmorphism & IDE
+val WarmGlassSurface = Color(0xD11C1916)       // #1C1916 la ~82% opacitate
+val WarmGlassSubtle = Color(0x14FAF8F5)        // Alb cald la 8% opacitate
+val WarmLightSurface = Color(0xF2FFFFFF)
+val WarmIdeBackground = Color(0xFF0D0C0B)
 
-val TertiaryLight = Color(0xFFD97706)
-val OnTertiaryLight = Color(0xFFFFFFFF)
-val TertiaryContainerLight = Color(0xFFFEF3C7)
-val OnTertiaryContainerLight = Color(0xFF78350F)
+// Accente Primare & AI (Copper, Gold & Champagne)
+val WarmCopper = Color(0xFFD97706)
+val SoftCopper = Color(0xFFE08E55)
+val WarmAmber = Color(0xFFF59E0B)
+val SoftGold = Color(0xFFFBBF24)
+val ChampagneGold = Color(0xFFFCD34D)
+val UserBubbleCopper = Color(0x7378350F)       // #78350F la 45% opacitate
 
-val BackgroundLight = Color(0xFFF8FAFC)
-val OnBackgroundLight = Color(0xFF0F172A)
-val SurfaceLight = Color(0xFFFFFFFF)
-val OnSurfaceLight = Color(0xFF0F172A)
-val SurfaceVariantLight = Color(0xFFF1F5F9)
-val OnSurfaceVariantLight = Color(0xFF475569)
-val OutlineLight = Color(0xFFCBD5E1)
-val OutlineVariantLight = Color(0xFFE2E8F0)
+// Tipografie
+val CrispWarmWhite = Color(0xFFFAF8F5)
+val MutedSandTaupe = Color(0xFFA8A29E)
+val DarkEspressoText = Color(0xFF1C1916)
+val MutedBrownText = Color(0xFF57534E)
 
-// Dark Theme Palette (Deep Slate & Electric Blue)
-val PrimaryDark = Color(0xFF60A5FA)
-val OnPrimaryDark = Color(0xFF0F172A)
-val PrimaryContainerDark = Color(0xFF1E3A8A)
-val OnPrimaryContainerDark = Color(0xFFDBEAFE)
-
-val SecondaryDark = Color(0xFF2DD4BF)
-val OnSecondaryDark = Color(0xFF0F172A)
-val SecondaryContainerDark = Color(0xFF115E59)
-val OnSecondaryContainerDark = Color(0xFFCCFBF1)
-
-val TertiaryDark = Color(0xFFFBBF24)
-val OnTertiaryDark = Color(0xFF0F172A)
-val TertiaryContainerDark = Color(0xFF78350F)
-val OnTertiaryContainerDark = Color(0xFFFEF3C7)
-
-val BackgroundDark = Color(0xFF0B1120)
-val OnBackgroundDark = Color(0xFFF1F5F9)
-val SurfaceDark = Color(0xFF131C31)
-val OnSurfaceDark = Color(0xFFF1F5F9)
-val SurfaceVariantDark = Color(0xFF1E293B)
-val OnSurfaceVariantDark = Color(0xFF94A3B8)
-val OutlineDark = Color(0xFF475569)
-val OutlineVariantDark = Color(0xFF283548)
+// Culori Semantice
+val SageEmerald = Color(0xFF10B981)            // Scor pozitiv, cuvinte-cheie CtCI bifate
+val SoftCoral = Color(0xFFF43F5E)              // Concepte omise, alertă cronometru
