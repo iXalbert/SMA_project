@@ -2,7 +2,9 @@ package com.example.interviewtrainer.utils
 
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
 import android.os.Bundle
+import android.os.Handler
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -29,35 +31,72 @@ class HandsFreeVoiceManager(
 ) {
     private var tts: TextToSpeech? = null
     private var isTtsReady = false
+    private var pendingSpeech: Pair<String, String>? = null
     private var speechRecognizer: SpeechRecognizer? = null
     private var currentLanguage: String = "Română"
     var isHandsFreeEnabled: Boolean = true
 
+    private val mainHandler = Handler(context.mainLooper)
     private val rmsSamples = mutableListOf<Float>()
 
     init {
-        tts = TextToSpeech(context) { status ->
+        tts = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                isTtsReady = true
+                tts?.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                // Pre-încărcăm limba în onInit ca primul speak() să nu rateze
+                val initialLocale = if (currentLanguage == "Engleză") Locale.US else Locale("ro", "RO")
+                val langResult = tts?.setLanguage(initialLocale)
+                if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts?.setLanguage(Locale.US)
+                }
+
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {
-                        onSpeakingStateChanged(true)
+                        mainHandler.post { onSpeakingStateChanged(true) }
                     }
 
                     override fun onDone(utteranceId: String?) {
-                        onSpeakingStateChanged(false)
-                        if (isHandsFreeEnabled) {
-                            android.os.Handler(context.mainLooper).post {
-                                startListening(currentLanguage)
+                        mainHandler.post {
+                            onSpeakingStateChanged(false)
+                            if (isHandsFreeEnabled) {
+                                mainHandler.postDelayed({
+                                    if (isHandsFreeEnabled) startListening(currentLanguage)
+                                }, 250L)
                             }
                         }
                     }
 
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
-                        onSpeakingStateChanged(false)
+                        mainHandler.post {
+                            onSpeakingStateChanged(false)
+                            if (!hasRetriedDefaultLocale && pendingSpeech != null) {
+                                hasRetriedDefaultLocale = true
+                                tts?.setLanguage(Locale.US)
+                            } else if (isHandsFreeEnabled) {
+                                // Așteptăm 1.5s ca utilizatorul să apuce să citească întrebarea pe ecran
+                                mainHandler.postDelayed({
+                                    if (isHandsFreeEnabled) startListening(currentLanguage)
+                                }, 1500L)
+                            }
+                        }
                     }
                 })
+
+                isTtsReady = true
+
+                // Mic delay de 150ms după inițializarea engine-ului audio
+                pendingSpeech?.let { (queuedText, queuedLang) ->
+                    pendingSpeech = null
+                    mainHandler.postDelayed({
+                        speak(queuedText, queuedLang)
+                    }, 150L)
+                }
             }
         }
 
@@ -85,7 +124,13 @@ class HandsFreeVoiceManager(
 
                     override fun onError(error: Int) {
                         onListeningStateChanged(false)
-                        if (error != SpeechRecognizer.ERROR_CLIENT) {
+                        if (isHandsFreeEnabled &&
+                            (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+                        ) {
+                            mainHandler.postDelayed({
+                                if (isHandsFreeEnabled) startListening(currentLanguage)
+                            }, 350L)
+                        } else if (error != SpeechRecognizer.ERROR_CLIENT) {
                             onError("Audio code: $error")
                         }
                     }
@@ -97,6 +142,8 @@ class HandsFreeVoiceManager(
                         if (text.isNotBlank()) {
                             val metrics = computeVocalMetrics()
                             onFinalSpeechResult(text, metrics)
+                        } else if (isHandsFreeEnabled) {
+                            startListening(currentLanguage)
                         }
                     }
 
@@ -116,16 +163,39 @@ class HandsFreeVoiceManager(
         }
     }
 
+    private var hasRetriedDefaultLocale = false
+
     fun speak(text: String, language: String) {
         currentLanguage = language
+        hasRetriedDefaultLocale = false
         stopListening()
-        if (!isTtsReady) return
 
-        val locale = if (language == "Engleză") Locale.US else Locale("ro", "RO")
-        tts?.language = locale
-        val cleanText = text.replace(Regex("""[*#💡✓✕]"""), "")
-        val params = Bundle()
-        tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, params, "AMALIA_UTTERANCE")
+        if (!isTtsReady) {
+            pendingSpeech = text to language
+            return
+        }
+
+        val targetLocale = if (language == "Engleză") Locale.US else Locale("ro", "RO")
+        val langStatus = tts?.setLanguage(targetLocale) ?: TextToSpeech.LANG_NOT_SUPPORTED
+
+        // Dacă româna nu este instalată pe telefon/emulator, trecem automat pe limba sistemului sau EN
+        if (langStatus == TextToSpeech.LANG_MISSING_DATA || langStatus == TextToSpeech.LANG_NOT_SUPPORTED) {
+            val fallbackStatus = tts?.setLanguage(Locale.getDefault()) ?: TextToSpeech.LANG_NOT_SUPPORTED
+            if (fallbackStatus == TextToSpeech.LANG_MISSING_DATA || fallbackStatus == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts?.setLanguage(Locale.US)
+            }
+        }
+
+        // Voci feminine mai naturale dacă sunt disponibile pe dispozitiv
+        tts?.setPitch(1.05f)
+        tts?.setSpeechRate(0.98f)
+
+        val cleanText = text.replace(Regex("""[*#💡✓✕•]"""), "").trim()
+        val params = Bundle().apply {
+            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+        }
+        val utteranceId = "AMALIA_${System.currentTimeMillis()}"
+        tts?.speak(cleanText, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
     }
 
     fun startListening(language: String) {
@@ -198,6 +268,8 @@ class HandsFreeVoiceManager(
 
     fun shutdown() {
         try {
+            isHandsFreeEnabled = false
+            mainHandler.removeCallbacksAndMessages(null)
             tts?.stop()
             tts?.shutdown()
             speechRecognizer?.destroy()

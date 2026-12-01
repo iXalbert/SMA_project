@@ -9,6 +9,8 @@ import com.example.interviewtrainer.data.remote.AppDatabase
 import com.example.interviewtrainer.data.repository.InterviewRepository
 import com.example.interviewtrainer.utils.CtciRubricEvaluator
 import com.example.interviewtrainer.utils.GeminiAiService
+import com.example.interviewtrainer.utils.StreakManager
+import com.example.interviewtrainer.utils.StreakState
 import com.example.interviewtrainer.utils.VideoSessionReport
 import com.example.interviewtrainer.utils.VoiceConfidenceMetrics
 import kotlinx.coroutines.Dispatchers
@@ -16,8 +18,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -89,6 +94,45 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
     private var overrideQuestionsQueue: MutableList<QuestionDto> = mutableListOf()
     private var overrideIndex = 0
 
+    private val streakManager = StreakManager(application)
+    private val _streakState = MutableStateFlow(streakManager.getStreakState())
+    val streakState: StateFlow<StreakState> = _streakState.asStateFlow()
+
+    private val _isSyncingBank = MutableStateFlow(false)
+
+    private val _preloadedBank = MutableStateFlow<QuestionBankResponse?>(null)
+    val preloadedBank: StateFlow<QuestionBankResponse?> = _preloadedBank.asStateFlow()
+
+    val questionBankStatus: StateFlow<String> = combine(
+        _preloadedBank,
+        customQuestions,
+        _isSyncingBank
+    ) { bank, customList, syncing ->
+        if (syncing) {
+            "Se sincronizează..."
+        } else {
+            val catalogCount = bank?.domains
+                ?.flatMap { it.specializations }
+                ?.flatMap { it.roles }
+                ?.sumOf { it.questions.size } ?: 0
+            val customCount = customList.size
+            val total = catalogCount + customCount
+
+            when {
+                total > 0 && customCount > 0 ->
+                    "✓ $total întrebări ($catalogCount catalog + $customCount proprii)"
+                total > 0 ->
+                    "✓ $total întrebări încărcate"
+                else ->
+                    "⚠ Adaugă questions.json în assets"
+            }
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000L),
+        initialValue = "Se încarcă banca..."
+    )
+
     init {
         viewModelScope.launch(Dispatchers.IO) {
             dao.getAllInterviews().collect { list ->
@@ -105,6 +149,9 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
             dao.getAllCustomQuestions().collect { list ->
                 (customQuestions as MutableStateFlow).value = list
             }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            refreshQuestionBank(forceRefresh = false)
         }
     }
 
@@ -259,6 +306,20 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
         )
         questionAskedTimestamp = System.currentTimeMillis()
         onReady()
+    }
+
+    fun refreshQuestionBank(forceRefresh: Boolean = true) {
+        viewModelScope.launch(Dispatchers.IO) {
+            _isSyncingBank.value = true
+            val gistUrl = "https://gist.githubusercontent.com/iXalbert/d6f75eebf201f1efa3b108e514c74061/raw/questions.json"
+            val bank = repository.fetchQuestionBank(gistUrl, forceRefresh)
+            _preloadedBank.value = bank
+            _isSyncingBank.value = false
+        }
+    }
+
+    fun startSingleQuestionPractice(question: QuestionDto, onReady: () -> Unit) {
+        startSpacedRepetitionInterview(listOf(question), onReady)
     }
 
     private fun resetSessionTracking() {
@@ -602,6 +663,9 @@ class InterviewViewModel(application: Application) : AndroidViewModel(applicatio
                         )
                     )
                 }
+
+                // Marchează ziua de azi ca completată în Streak (ca la Duolingo)
+                _streakState.value = streakManager.recordActivityToday()
 
                 navigateOnce()
 

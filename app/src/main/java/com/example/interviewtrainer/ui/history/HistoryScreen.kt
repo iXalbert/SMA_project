@@ -112,7 +112,7 @@ fun HistoryScreen(
                                 Text(
                                     "Istoric & Progres",
                                     fontWeight = FontWeight.Bold,
-                                    color = CrispWarmWhite
+                                    color = WarmTheme.colors.textPrimary
                                 )
                             },
                             navigationIcon = {
@@ -120,7 +120,7 @@ fun HistoryScreen(
                                     Icon(
                                         Icons.AutoMirrored.Filled.ArrowBack,
                                         contentDescription = "Înapoi",
-                                        tint = CrispWarmWhite
+                                        tint = WarmTheme.colors.textPrimary
                                     )
                                 }
                             },
@@ -128,8 +128,8 @@ fun HistoryScreen(
                                 FilledTonalIconButton(
                                     onClick = { showCreateDialog = true },
                                     colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                        containerColor = WarmCopper.copy(alpha = 0.28f),
-                                        contentColor = ChampagneGold
+                                        containerColor = WarmCopper.copy(alpha = 0.25f),
+                                        contentColor = WarmTheme.colors.accentText
                                     ),
                                     modifier = Modifier.padding(end = 8.dp)
                                 ) {
@@ -140,7 +140,7 @@ fun HistoryScreen(
                         TabRow(
                             selectedTabIndex = selectedTab,
                             containerColor = Color.Transparent,
-                            contentColor = ChampagneGold
+                            contentColor = WarmTheme.colors.accentText
                         ) {
                             tabs.forEachIndexed { index, title ->
                                 Tab(
@@ -150,7 +150,7 @@ fun HistoryScreen(
                                         Text(
                                             text = title,
                                             fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (selectedTab == index) ChampagneGold else MutedSandTaupe,
+                                            color = if (selectedTab == index) WarmTheme.colors.accentText else WarmTheme.colors.textSecondary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -173,7 +173,7 @@ fun HistoryScreen(
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
                                         text = "Nu ai salvat încă niciun interviu.",
-                                        color = MutedSandTaupe
+                                        color = WarmTheme.colors.textSecondary
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
                                     CopperGoldGradientButton(
@@ -206,12 +206,12 @@ fun HistoryScreen(
                                                 text = "${interviews.size}",
                                                 style = MaterialTheme.typography.titleLarge,
                                                 fontWeight = FontWeight.ExtraBold,
-                                                color = ChampagneGold
+                                                color = WarmTheme.colors.accentText
                                             )
                                             Text(
                                                 text = "Sesiuni",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = MutedSandTaupe
+                                                color = WarmTheme.colors.textSecondary
                                             )
                                         }
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -224,7 +224,7 @@ fun HistoryScreen(
                                             Text(
                                                 text = "Scor Mediu",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = MutedSandTaupe
+                                                color = WarmTheme.colors.textSecondary
                                             )
                                         }
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -237,7 +237,7 @@ fun HistoryScreen(
                                             Text(
                                                 text = "Record",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = MutedSandTaupe
+                                                color = WarmTheme.colors.textSecondary
                                             )
                                         }
                                     }
@@ -247,7 +247,7 @@ fun HistoryScreen(
                                     Text(
                                         text = "Apasă pe un interviu pentru a vedea întrebările, răspunsurile și recomandările",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MutedSandTaupe
+                                        color = WarmTheme.colors.textSecondary
                                     )
                                 }
 
@@ -265,6 +265,10 @@ fun HistoryScreen(
                         val chronological = remember(interviews) {
                             interviews.sortedBy { it.timestamp }.takeLast(10)
                         }
+                        val gridColor = WarmTheme.colors.textPrimary.copy(alpha = 0.10f)
+                        val dotCenterColor = WarmTheme.colors.background
+                        val dotOuterColor = WarmTheme.colors.accentText
+
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -283,14 +287,14 @@ fun HistoryScreen(
                                     text = "Evoluția Scorului CtCI (ultimele ${chronological.size} sesiuni)",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = ChampagneGold
+                                    color = WarmTheme.colors.accentText
                                 )
 
                                 if (chronological.size < 2) {
                                     Text(
                                         text = "Finalizează cel puțin 2 interviuri pentru a vizualiza curba de evoluție.",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MutedSandTaupe
+                                        color = WarmTheme.colors.textSecondary
                                     )
                                 } else {
                                     Canvas(
@@ -305,7 +309,7 @@ fun HistoryScreen(
                                         listOf(0f, 0.5f, 1f).forEach { ratio ->
                                             val y = h * ratio
                                             drawLine(
-                                                color = Color.White.copy(alpha = 0.08f),
+                                                color = gridColor,
                                                 start = Offset(0f, y),
                                                 end = Offset(w, y),
                                                 strokeWidth = 1.dp.toPx()
@@ -346,7 +350,7 @@ fun HistoryScreen(
 
                                         drawPath(
                                             path = linePath,
-                                            brush = Brush.horizontalGradient(listOf(WarmCopper, WarmAmber, ChampagneGold)),
+                                            brush = Brush.horizontalGradient(listOf(WarmCopper, WarmAmber, dotOuterColor)),
                                             style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
                                         )
 
@@ -354,12 +358,12 @@ fun HistoryScreen(
                                             val x = i * stepX
                                             val y = h * (1f - (entity.score.coerceIn(0, 100) / 100f))
                                             drawCircle(
-                                                color = WarmObsidianBg,
+                                                color = dotCenterColor,
                                                 radius = 5.5.dp.toPx(),
                                                 center = Offset(x, y)
                                             )
                                             drawCircle(
-                                                color = ChampagneGold,
+                                                color = dotOuterColor,
                                                 radius = 4.dp.toPx(),
                                                 center = Offset(x, y)
                                             )
@@ -373,16 +377,16 @@ fun HistoryScreen(
                                         horizontalArrangement = Arrangement.SpaceEvenly
                                     ) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text("$avgScore%", fontWeight = FontWeight.Bold, color = ChampagneGold)
-                                            Text("Medie", style = MaterialTheme.typography.labelSmall, color = MutedSandTaupe)
+                                            Text("$avgScore%", fontWeight = FontWeight.Bold, color = WarmTheme.colors.accentText)
+                                            Text("Medie", style = MaterialTheme.typography.labelSmall, color = WarmTheme.colors.textSecondary)
                                         }
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Text("$bestScore%", fontWeight = FontWeight.Bold, color = SageEmerald)
-                                            Text("Record", style = MaterialTheme.typography.labelSmall, color = MutedSandTaupe)
+                                            Text("Record", style = MaterialTheme.typography.labelSmall, color = WarmTheme.colors.textSecondary)
                                         }
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text("${interviews.size}", fontWeight = FontWeight.Bold, color = CrispWarmWhite)
-                                            Text("Total Sesiuni", style = MaterialTheme.typography.labelSmall, color = MutedSandTaupe)
+                                            Text("${interviews.size}", fontWeight = FontWeight.Bold, color = WarmTheme.colors.textPrimary)
+                                            Text("Total Sesiuni", style = MaterialTheme.typography.labelSmall, color = WarmTheme.colors.textSecondary)
                                         }
                                     }
                                 }
@@ -406,19 +410,19 @@ fun HistoryScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Refresh, contentDescription = null, tint = ChampagneGold)
+                                    Icon(Icons.Default.Refresh, contentDescription = null, tint = WarmTheme.colors.accentText)
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = "Antrenament Repetiție Spațiată",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = CrispWarmWhite
+                                        color = WarmTheme.colors.textPrimary
                                     )
                                 }
                                 Text(
                                     text = "Aplicația extrage automat întrebările din istoricul tău unde ai omis cuvinte cheie sau analiza Big O.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MutedSandTaupe
+                                    color = WarmTheme.colors.textSecondary
                                 )
                                 CopperGoldGradientButton(
                                     text = "Exersează ${weakQuestions.take(5).size} Întrebări Slabe",
@@ -432,7 +436,7 @@ fun HistoryScreen(
                                 Text(
                                     text = "Nu există încă întrebări cu lacune detectate în sesiunile tale.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MutedSandTaupe
+                                    color = WarmTheme.colors.textSecondary
                                 )
                             } else {
                                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -447,13 +451,13 @@ fun HistoryScreen(
                                                 text = q.questionRo,
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = CrispWarmWhite
+                                                color = WarmTheme.colors.textPrimary
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
                                                 text = "Concepte de revizuit: ${q.keywordsRo.joinToString(", ")}",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = ChampagneGold
+                                                color = WarmTheme.colors.accentText
                                             )
                                         }
                                     }
@@ -552,7 +556,7 @@ fun CompactHistoryCard(
                     text = "${interview.role} (${interview.level})",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = CrispWarmWhite,
+                    color = WarmTheme.colors.textPrimary,
                     modifier = Modifier.weight(1f)
                 )
                 Box(
@@ -574,13 +578,13 @@ fun CompactHistoryCard(
             Text(
                 text = dateStr,
                 style = MaterialTheme.typography.bodySmall,
-                color = MutedSandTaupe
+                color = WarmTheme.colors.textSecondary
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = interview.summary,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedSandTaupe,
+                color = WarmTheme.colors.textSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -589,7 +593,7 @@ fun CompactHistoryCard(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = "Deschide",
-            tint = MutedSandTaupe
+            tint = WarmTheme.colors.textSecondary
         )
     }
 }
@@ -643,7 +647,7 @@ fun HistoryDetailScreen(
                         Text(
                             "${interview.role} (${interview.level})",
                             fontWeight = FontWeight.Bold,
-                            color = CrispWarmWhite
+                            color = WarmTheme.colors.textPrimary
                         )
                     },
                     navigationIcon = {
@@ -651,13 +655,13 @@ fun HistoryDetailScreen(
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Înapoi",
-                                tint = CrispWarmWhite
+                                tint = WarmTheme.colors.textPrimary
                             )
                         }
                     },
                     actions = {
                         IconButton(onClick = onEdit) {
-                            Icon(Icons.Default.Edit, contentDescription = "Editează", tint = ChampagneGold)
+                            Icon(Icons.Default.Edit, contentDescription = "Editează", tint = WarmTheme.colors.accentText)
                         }
                         IconButton(onClick = onDelete) {
                             Icon(
@@ -693,7 +697,7 @@ fun HistoryDetailScreen(
                                 text = "Scor obținut",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = CrispWarmWhite
+                                color = WarmTheme.colors.textPrimary
                             )
                             Text(
                                 text = "${interview.score} / 100",
@@ -703,14 +707,14 @@ fun HistoryDetailScreen(
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(text = "Domeniu: ${interview.domain}", style = MaterialTheme.typography.bodyMedium, color = CrispWarmWhite)
+                        Text(text = "Domeniu: ${interview.domain}", style = MaterialTheme.typography.bodyMedium, color = WarmTheme.colors.textPrimary)
                         Text(
                             text = "Data: $dateStr",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MutedSandTaupe
+                            color = WarmTheme.colors.textSecondary
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = interview.summary, style = MaterialTheme.typography.bodyMedium, color = CrispWarmWhite)
+                        Text(text = interview.summary, style = MaterialTheme.typography.bodyMedium, color = WarmTheme.colors.textPrimary)
                     }
                 }
 
@@ -773,7 +777,7 @@ fun HistoryDetailScreen(
                                         ) {
                                             Text(
                                                 text = kw,
-                                                color = ChampagneGold,
+                                                color = WarmTheme.colors.accentText,
                                                 style = MaterialTheme.typography.labelMedium
                                             )
                                         }
@@ -791,12 +795,12 @@ fun HistoryDetailScreen(
                                 text = "Întrebări și Răspunsuri (${reviews.size})",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = CrispWarmWhite
+                                color = WarmTheme.colors.textPrimary
                             )
                             Text(
                                 text = "Apasă pe o întrebare pentru răspunsul tău, cuvinte cheie și răspunsul ideal",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MutedSandTaupe
+                                color = WarmTheme.colors.textSecondary
                             )
                         }
                     }
@@ -814,7 +818,7 @@ fun HistoryDetailScreen(
                         Text(
                             text = "Această sesiune nu are întrebări detaliate salvate.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MutedSandTaupe
+                            color = WarmTheme.colors.textSecondary
                         )
                     }
                 }
@@ -842,35 +846,35 @@ fun InterviewFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1C1916),
-        title = { Text(title, fontWeight = FontWeight.Bold, color = CrispWarmWhite) },
+        containerColor = WarmTheme.colors.dialogSurface,
+        title = { Text(title, fontWeight = FontWeight.Bold, color = WarmTheme.colors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = role,
                     onValueChange = { role = it },
-                    label = { Text("Rol", color = MutedSandTaupe) },
+                    label = { Text("Rol", color = WarmTheme.colors.textSecondary) },
                     shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = level,
                     onValueChange = { level = it },
-                    label = { Text("Nivel (Junior / Mid / Senior)", color = MutedSandTaupe) },
+                    label = { Text("Nivel (Junior / Mid / Senior)", color = WarmTheme.colors.textSecondary) },
                     shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = scoreText,
                     onValueChange = { scoreText = it },
-                    label = { Text("Scor (0-100)", color = MutedSandTaupe) },
+                    label = { Text("Scor (0-100)", color = WarmTheme.colors.textSecondary) },
                     shape = RoundedCornerShape(12.dp),
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = summary,
                     onValueChange = { summary = it },
-                    label = { Text("Rezumat / Notițe", color = MutedSandTaupe) },
+                    label = { Text("Rezumat / Notițe", color = WarmTheme.colors.textSecondary) },
                     shape = RoundedCornerShape(12.dp),
                     maxLines = 3
                 )
@@ -898,7 +902,7 @@ fun InterviewFormDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Anulează", color = MutedSandTaupe)
+                Text("Anulează", color = WarmTheme.colors.textSecondary)
             }
         }
     )

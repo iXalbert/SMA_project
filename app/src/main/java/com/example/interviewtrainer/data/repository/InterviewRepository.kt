@@ -1,22 +1,47 @@
 package com.example.interviewtrainer.data.repository
 
+import android.content.Context
 import com.example.interviewtrainer.data.model.*
 import com.example.interviewtrainer.data.remote.QuestionApiService
+import com.google.gson.Gson
 import kotlinx.coroutines.delay
 
-class InterviewRepository {
+class InterviewRepository(private val context: Context? = null) {
 
     private val apiService = QuestionApiService.create()
+    private val gson = Gson()
     private var cachedQuestionBank: QuestionBankResponse? = null
 
     private var currentSessionQuestions: List<QuestionDto> = emptyList()
     private var questionIndex = 0
 
-    suspend fun fetchQuestionBank(rawGistUrl: String): QuestionBankResponse {
-        if (cachedQuestionBank == null) {
-            cachedQuestionBank = apiService.getQuestionBank(rawGistUrl)
+    suspend fun fetchQuestionBank(rawGistUrl: String, forceRefresh: Boolean = false): QuestionBankResponse {
+        if (cachedQuestionBank != null && !forceRefresh) {
+            return cachedQuestionBank!!
         }
-        return cachedQuestionBank!!
+
+        // 1. Încercăm mai întâi să citim instant din app/src/main/assets/questions.json (0ms latență, merge offline)
+        val localBank = context?.let { ctx ->
+            runCatching {
+                val jsonString = ctx.assets.open("questions.json").bufferedReader().use { it.readText() }
+                gson.fromJson(jsonString, QuestionBankResponse::class.java)
+            }.getOrNull()
+        }
+
+        if (localBank != null) {
+            cachedQuestionBank = localBank
+        }
+
+        // 2. Încercăm sincronizarea cu Gist-ul (dacă ai modificat ceva pe GitHub și ai internet)
+        val remoteBank = runCatching {
+            apiService.getQuestionBank(rawGistUrl)
+        }.getOrNull()
+
+        if (remoteBank != null && remoteBank.domains.isNotEmpty()) {
+            cachedQuestionBank = remoteBank
+        }
+
+        return cachedQuestionBank ?: QuestionBankResponse(domains = emptyList())
     }
 
     suspend fun startInterview(
@@ -24,7 +49,7 @@ class InterviewRepository {
         rawGistUrl: String,
         customQuestions: List<QuestionDto> = emptyList()
     ): Pair<String, QuestionDto?> {
-        delay(400)
+        delay(250)
         val bank = fetchQuestionBank(rawGistUrl)
 
         val domain = bank.domains.find { it.name == config.domain }
@@ -50,9 +75,8 @@ class InterviewRepository {
     }
 
     suspend fun sendMessage(userMessage: String, config: InterviewConfig): Pair<String, QuestionDto?> {
-        delay(500)
+        delay(400)
         questionIndex++
-
         val isEn = config.language == "Engleză"
 
         return if (questionIndex < currentSessionQuestions.size) {
@@ -86,7 +110,6 @@ class InterviewRepository {
             )
         }
 
-        // Grupăm fiecare întrebare (questionData != null) cu toate răspunsurile user-ului date până la următoarea întrebare
         val pairedEntries = mutableListOf<Pair<QuestionDto, String>>()
         var activeQuestion: QuestionDto? = null
         val activeAnswers = mutableListOf<String>()
@@ -106,7 +129,6 @@ class InterviewRepository {
             pairedEntries.add(activeQuestion to activeAnswers.joinToString("\n"))
         }
 
-        // Fallback dacă mesajele nu au avut questionData atașat
         val finalPairs: List<Pair<QuestionDto, String>> = if (pairedEntries.isNotEmpty()) {
             pairedEntries
         } else {
@@ -160,22 +182,11 @@ class InterviewRepository {
             else -> if (isEn) "Needs further preparation on core concepts." else "Necesită mai multă pregătire pe concepte fundamentale."
         }
 
-        val strengths = mutableListOf<String>()
-        val improvements = mutableListOf<String>()
-
-        if (calculatedScore >= 70) {
-            strengths.add(if (isEn) "Used correct domain terminology" else "A folosit terminologie corectă de domeniu")
-            strengths.add(if (isEn) "Addressed key technical requirements" else "A atins cerințele tehnice principale")
-        } else {
-            improvements.add(if (isEn) "Include missing keywords shown in review" else "Include cuvintele cheie omise evidențiate în raport")
-            improvements.add(if (isEn) "Elaborate more on practical mechanisms" else "Detaliază mai mult mecanismele practice")
-        }
-
         return InterviewReport(
             score = calculatedScore,
             summary = summaryText,
-            strengths = strengths,
-            improvements = improvements,
+            strengths = if (calculatedScore >= 70) listOf(if (isEn) "Used correct terminology" else "Terminologie tehnică corectă") else emptyList(),
+            improvements = if (calculatedScore < 70) listOf(if (isEn) "Include missing keywords" else "Include cuvintele cheie omise") else emptyList(),
             reviews = questionReviews
         )
     }

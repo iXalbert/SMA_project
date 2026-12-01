@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -19,6 +22,54 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+val LocalIsDarkTheme = staticCompositionLocalOf { true }
+
+data class AdaptiveWarmColors(
+    val background: Color,
+    val glassSurface: Color,
+    val glassElevated: Color,
+    val inputSurface: Color,
+    val dialogSurface: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val accentText: Color,
+    val userBubble: Color,
+    val dividerColor: Color
+)
+
+private val DarkWarmPalette = AdaptiveWarmColors(
+    background = WarmObsidianBg,
+    glassSurface = WarmGlassSurface,
+    glassElevated = Color(0xD9261E18),
+    inputSurface = Color(0xFF231E1A),
+    dialogSurface = Color(0xFF1C1916),
+    textPrimary = CrispWarmWhite,
+    textSecondary = MutedSandTaupe,
+    accentText = ChampagneGold,
+    userBubble = UserBubbleCopper,
+    dividerColor = SoftCopper.copy(alpha = 0.22f)
+)
+
+private val LightWarmPalette = AdaptiveWarmColors(
+    background = PorcelainWarmLightBg,
+    glassSurface = Color(0xEBFFFFFF),
+    glassElevated = Color(0xFFF7F2EB),
+    inputSurface = Color(0xFFF2ECE4),
+    dialogSurface = Color(0xFFFFFDFB),
+    textPrimary = DarkEspressoText,
+    textSecondary = MutedBrownText,
+    accentText = Color(0xFFB45309),
+    userBubble = Color(0xFFFDE68A),
+    dividerColor = WarmCopper.copy(alpha = 0.22f)
+)
+
+object WarmTheme {
+    val colors: AdaptiveWarmColors
+        @Composable
+        @ReadOnlyComposable
+        get() = if (LocalIsDarkTheme.current) DarkWarmPalette else LightWarmPalette
+}
 
 private val WarmDarkColorScheme = darkColorScheme(
     primary = WarmCopper,
@@ -38,11 +89,11 @@ private val WarmDarkColorScheme = darkColorScheme(
 private val WarmLightColorScheme = lightColorScheme(
     primary = WarmCopper,
     secondary = WarmAmber,
-    tertiary = SoftCopper,
+    tertiary = Color(0xFFB45309),
     background = PorcelainWarmLightBg,
     surface = WarmLightSurface,
     onPrimary = Color.White,
-    onSecondary = WarmObsidianBg,
+    onSecondary = DarkEspressoText,
     onBackground = DarkEspressoText,
     onSurface = DarkEspressoText,
     surfaceVariant = Color(0xFFE7E5E4),
@@ -57,30 +108,41 @@ fun AIInterviewTrainerTheme(
 ) {
     val colorScheme = if (darkTheme) WarmDarkColorScheme else WarmLightColorScheme
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }
 
 fun Modifier.warmGlassCard(
     cornerRadius: Dp = 18.dp,
     borderWidth: Dp = 1.dp,
-    containerColor: Color = WarmGlassSurface,
+    containerColor: Color? = null,
     copperAlpha: Float = 0.40f,
     goldAlpha: Float = 0.15f
 ): Modifier = composed {
+    val isDark = LocalIsDarkTheme.current
+    val resolvedContainer = containerColor ?: WarmTheme.colors.glassSurface
     val shape: Shape = RoundedCornerShape(cornerRadius)
+
     this
+        .shadow(
+            elevation = if (isDark) 0.dp else 4.dp,
+            shape = shape,
+            ambientColor = WarmCopper.copy(alpha = 0.16f),
+            spotColor = WarmAmber.copy(alpha = 0.16f)
+        )
         .clip(shape)
-        .background(containerColor)
+        .background(resolvedContainer)
         .border(
             width = borderWidth,
             brush = Brush.linearGradient(
                 colors = listOf(
-                    SoftCopper.copy(alpha = copperAlpha),
-                    WarmCopper.copy(alpha = copperAlpha * 0.7f),
+                    SoftCopper.copy(alpha = if (isDark) copperAlpha else copperAlpha * 1.15f),
+                    WarmCopper.copy(alpha = copperAlpha * 0.75f),
                     SoftGold.copy(alpha = goldAlpha)
                 ),
                 start = Offset(0f, 0f),
@@ -95,17 +157,18 @@ fun WarmObsidianBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val isDark = LocalIsDarkTheme.current
+    val bgColor = WarmTheme.colors.background
+    val glowPrimary = if (isDark) WarmBronzeGlow.copy(alpha = 0.45f) else Color(0xFFFDE68A).copy(alpha = 0.45f)
+    val glowSecondary = if (isDark) DeepEspressoGlow.copy(alpha = 0.30f) else Color(0xFFFED7AA).copy(alpha = 0.35f)
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(WarmObsidianBg)
+            .background(bgColor)
             .background(
                 Brush.radialGradient(
-                    colors = listOf(
-                        WarmBronzeGlow.copy(alpha = 0.45f),
-                        DeepEspressoGlow.copy(alpha = 0.30f),
-                        Color.Transparent
-                    ),
+                    colors = listOf(glowPrimary, glowSecondary, Color.Transparent),
                     center = Offset(540f, 180f),
                     radius = 950f
                 )
@@ -125,13 +188,13 @@ fun CopperGoldGradientButton(
     val shape = RoundedCornerShape(22.dp)
     val gradient = Brush.horizontalGradient(
         colors = if (enabled) listOf(WarmCopper, WarmAmber, SoftGold)
-        else listOf(Color(0xFF3F3A36), Color(0xFF292522))
+        else listOf(Color(0xFF9CA3AF), Color(0xFF6B7280))
     )
 
     Box(
         modifier = modifier
             .shadow(
-                elevation = if (enabled) 12.dp else 0.dp,
+                elevation = if (enabled) 10.dp else 0.dp,
                 shape = shape,
                 ambientColor = WarmCopper,
                 spotColor = WarmAmber
@@ -156,7 +219,7 @@ fun CopperGoldGradientButton(
                 text = text,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = if (enabled) WarmObsidianBg else MutedSandTaupe
+                color = WarmObsidianBg
             )
         }
     }

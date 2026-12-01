@@ -67,7 +67,7 @@ fun ChatScreen(
             val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
             if (!matches.isNullOrEmpty()) {
                 val spokenText = matches[0]
-                userText = if (userText.isBlank()) spokenText else "$userText$spokenText"
+                userText = if (userText.isBlank()) spokenText else "$userText $spokenText"
             }
         }
     }
@@ -117,12 +117,12 @@ fun ChatScreen(
                                 text = config.role,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = CrispWarmWhite
+                                color = WarmTheme.colors.textPrimary
                             )
                             Text(
-                                text = "${config.experienceLevel} •${config.language}",
+                                text = "${config.experienceLevel} • ${config.language}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MutedSandTaupe
+                                color = WarmTheme.colors.textSecondary
                             )
                         }
                     },
@@ -145,14 +145,14 @@ fun ChatScreen(
                                 Icon(
                                     imageVector = Icons.Default.Timer,
                                     contentDescription = null,
-                                    tint = if (timerUrgent) SoftCoral else ChampagneGold,
+                                    tint = if (timerUrgent) SoftCoral else WarmTheme.colors.accentText,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
                                     text = timerFormatted,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (timerUrgent) SoftCoral else ChampagneGold
+                                    color = if (timerUrgent) SoftCoral else WarmTheme.colors.accentText
                                 )
                             }
                         }
@@ -201,7 +201,7 @@ fun ChatScreen(
                     .fillMaxSize()
                     .padding(padding)
             ) {
-                HorizontalDivider(color = SoftCopper.copy(alpha = 0.2f))
+                HorizontalDivider(color = WarmTheme.colors.dividerColor)
 
                 LazyColumn(
                     state = listState,
@@ -249,12 +249,12 @@ fun ChatScreen(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(16.dp),
                                         strokeWidth = 2.dp,
-                                        color = ChampagneGold
+                                        color = WarmTheme.colors.accentText
                                     )
                                     Text(
                                         text = if (isEn) "Amalia is thinking..." else "Amalia analizează...",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MutedSandTaupe
+                                        color = WarmTheme.colors.textSecondary
                                     )
                                 }
                             }
@@ -262,13 +262,12 @@ fun ChatScreen(
                     }
                 }
 
-                // Panou inferior Glassmorphic (Quick Pills + Input + Mic + Send)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .warmGlassCard(
                             cornerRadius = 24.dp,
-                            containerColor = Color(0xEB181512),
+                            containerColor = WarmTheme.colors.dialogSurface,
                             copperAlpha = 0.45f
                         )
                         .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -283,8 +282,8 @@ fun ChatScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(50.dp))
-                                    .background(Color(0xFF241F1B))
-                                    .border(1.dp, ChampagneGold.copy(alpha = 0.4f), RoundedCornerShape(50.dp))
+                                    .background(WarmTheme.colors.inputSurface)
+                                    .border(1.dp, WarmAmber.copy(alpha = 0.4f), RoundedCornerShape(50.dp))
                                     .clickable(enabled = !isLoading) { viewModel.requestHint() }
                                     .padding(horizontal = 12.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -293,15 +292,15 @@ fun ChatScreen(
                                 Icon(
                                     imageVector = Icons.Default.Lightbulb,
                                     contentDescription = "Indiciu",
-                                    tint = ChampagneGold,
+                                    tint = WarmTheme.colors.accentText,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (isEn) "Hint (CtCI)" else "Hint (CtCI)",
+                                    text = "Hint (CtCI)",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = CrispWarmWhite
+                                    color = WarmTheme.colors.textPrimary
                                 )
                             }
                         }
@@ -310,7 +309,7 @@ fun ChatScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(50.dp))
-                                .background(Color(0xFF241F1B))
+                                .background(WarmTheme.colors.inputSurface)
                                 .border(1.dp, SoftCopper.copy(alpha = 0.4f), RoundedCornerShape(50.dp))
                                 .clickable(enabled = !isLoading) { showWhiteboard = true }
                                 .padding(horizontal = 12.dp, vertical = 7.dp),
@@ -328,7 +327,7 @@ fun ChatScreen(
                                 text = "Code Scratchpad",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = CrispWarmWhite
+                                color = WarmTheme.colors.textPrimary
                             )
                         }
                     }
@@ -349,20 +348,20 @@ fun ChatScreen(
                                     else
                                         "Aș folosi un HashMap cu complexitate O(1)."
 
-                                    userText = if (userText.isBlank()) simulatedText else "$userText$simulatedText"
+                                    userText = if (userText.isBlank()) simulatedText else "$userText $simulatedText"
                                     Toast.makeText(context, "Simulare dictare vocală (Emulator Mode)", Toast.LENGTH_SHORT).show()
                                 }
                             },
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF26211D))
+                                .background(WarmTheme.colors.inputSurface)
                                 .border(1.dp, SoftCopper.copy(alpha = 0.4f), CircleShape)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Mic,
                                 contentDescription = "Dictare Vocală",
-                                tint = ChampagneGold,
+                                tint = WarmTheme.colors.accentText,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -374,17 +373,17 @@ fun ChatScreen(
                                 Text(
                                     text = if (isEn) "Type or dictate..." else "Scrie sau dictează...",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MutedSandTaupe
+                                    color = WarmTheme.colors.textSecondary
                                 )
                             },
                             shape = RoundedCornerShape(16.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = CrispWarmWhite,
-                                unfocusedTextColor = CrispWarmWhite,
+                                focusedTextColor = WarmTheme.colors.textPrimary,
+                                unfocusedTextColor = WarmTheme.colors.textPrimary,
                                 focusedBorderColor = WarmAmber,
                                 unfocusedBorderColor = SoftCopper.copy(alpha = 0.3f),
-                                focusedContainerColor = WarmObsidianBg,
-                                unfocusedContainerColor = WarmObsidianBg
+                                focusedContainerColor = WarmTheme.colors.background,
+                                unfocusedContainerColor = WarmTheme.colors.background
                             ),
                             modifier = Modifier.weight(1f),
                             maxLines = 4
@@ -403,13 +402,13 @@ fun ChatScreen(
                                     if (userText.isNotBlank() && !isLoading)
                                         Brush.linearGradient(listOf(WarmCopper, SoftGold))
                                     else
-                                        Brush.linearGradient(listOf(Color(0xFF2E2925), Color(0xFF2E2925)))
+                                        Brush.linearGradient(listOf(WarmTheme.colors.inputSurface, WarmTheme.colors.inputSurface))
                                 )
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Send,
                                 contentDescription = "Trimite",
-                                tint = if (userText.isNotBlank() && !isLoading) WarmObsidianBg else MutedSandTaupe,
+                                tint = if (userText.isNotBlank() && !isLoading) WarmObsidianBg else WarmTheme.colors.textSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -432,12 +431,12 @@ fun ChatScreen(
         if (editingMessageIndex != null) {
             AlertDialog(
                 onDismissRequest = { editingMessageIndex = null },
-                containerColor = Color(0xFF1C1916),
+                containerColor = WarmTheme.colors.dialogSurface,
                 title = {
                     Text(
                         text = if (isEn) "Edit Transcribed Answer" else "Corectează răspunsul",
                         fontWeight = FontWeight.Bold,
-                        color = CrispWarmWhite
+                        color = WarmTheme.colors.textPrimary
                     )
                 },
                 text = {
@@ -446,8 +445,8 @@ fun ChatScreen(
                         onValueChange = { editingMessageText = it },
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = CrispWarmWhite,
-                            unfocusedTextColor = CrispWarmWhite,
+                            focusedTextColor = WarmTheme.colors.textPrimary,
+                            unfocusedTextColor = WarmTheme.colors.textPrimary,
                             focusedBorderColor = WarmAmber,
                             unfocusedBorderColor = SoftCopper.copy(alpha = 0.35f)
                         ),
@@ -473,7 +472,7 @@ fun ChatScreen(
                 },
                 dismissButton = {
                     TextButton(onClick = { editingMessageIndex = null }) {
-                        Text(if (isEn) "Cancel" else "Anulează", color = MutedSandTaupe)
+                        Text(if (isEn) "Cancel" else "Anulează", color = WarmTheme.colors.textSecondary)
                     }
                 }
             )
@@ -501,15 +500,15 @@ fun ChatBubble(
     }
 
     val containerColor = when {
-        isUser -> UserBubbleCopper
+        isUser -> WarmTheme.colors.userBubble
         isHint -> WarmCopper.copy(alpha = 0.22f)
-        else -> WarmGlassSurface
+        else -> WarmTheme.colors.glassSurface
     }
 
     val borderColor = when {
         isUser -> SoftCopper.copy(alpha = 0.45f)
-        isHint -> ChampagneGold.copy(alpha = 0.55f)
-        else -> SoftGold.copy(alpha = 0.25f)
+        isHint -> WarmAmber.copy(alpha = 0.55f)
+        else -> SoftGold.copy(alpha = 0.28f)
     }
 
     Box(
@@ -539,14 +538,14 @@ fun ChatBubble(
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = null,
-                            tint = ChampagneGold,
+                            tint = WarmTheme.colors.accentText,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = if (isEn) "Amalia • AI Interviewer" else "Amalia • Intervievator AI",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = ChampagneGold
+                            color = WarmTheme.colors.accentText
                         )
                     }
 
@@ -558,7 +557,7 @@ fun ChatBubble(
                             Icon(
                                 imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                                 contentDescription = "Salvează întrebarea",
-                                tint = if (isBookmarked) ChampagneGold else MutedSandTaupe,
+                                tint = if (isBookmarked) WarmTheme.colors.accentText else WarmTheme.colors.textSecondary,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -568,7 +567,7 @@ fun ChatBubble(
 
             Text(
                 text = message.text,
-                color = CrispWarmWhite,
+                color = WarmTheme.colors.textPrimary,
                 style = MaterialTheme.typography.bodyMedium
             )
 
@@ -582,7 +581,7 @@ fun ChatBubble(
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color.White.copy(alpha = 0.14f))
+                            .background(WarmTheme.colors.textPrimary.copy(alpha = 0.12f))
                             .clickable(onClick = onEditUserMessage)
                             .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -591,13 +590,13 @@ fun ChatBubble(
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = "Editează răspunsul",
-                            tint = CrispWarmWhite,
+                            tint = WarmTheme.colors.textPrimary,
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
                             text = if (isEn) "Edit" else "Editează",
                             style = MaterialTheme.typography.labelSmall,
-                            color = CrispWarmWhite
+                            color = WarmTheme.colors.textPrimary
                         )
                     }
                 }

@@ -77,7 +77,7 @@ fun FeedbackScreen(
                         Text(
                             text = if (isEn) "Interview Report" else "Raport Evaluare",
                             fontWeight = FontWeight.Bold,
-                            color = CrispWarmWhite
+                            color = WarmTheme.colors.textPrimary
                         )
                     },
                     actions = {
@@ -105,7 +105,7 @@ fun FeedbackScreen(
                                     context.startActivity(Intent.createChooser(sendIntent, "Trimite raportul"))
                                 }
                             ) {
-                                Icon(Icons.Default.Share, contentDescription = "Trimite raport", tint = ChampagneGold)
+                                Icon(Icons.Default.Share, contentDescription = "Trimite raport", tint = WarmTheme.colors.accentText)
                             }
                         }
                     }
@@ -122,16 +122,16 @@ fun FeedbackScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    CircularProgressIndicator(color = ChampagneGold)
+                    CircularProgressIndicator(color = WarmTheme.colors.accentText)
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = if (isEn) "Generating evaluation report..." else "Se generează raportul de evaluare...",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MutedSandTaupe
+                        color = WarmTheme.colors.textSecondary
                     )
                     Spacer(modifier = Modifier.height(20.dp))
                     OutlinedButton(onClick = onBackToSetup) {
-                        Text(if (isEn) "Back to Setup" else "Înapoi la configurare", color = CrispWarmWhite)
+                        Text(if (isEn) "Back to Setup" else "Înapoi la configurare", color = WarmTheme.colors.textPrimary)
                     }
                 }
             } else {
@@ -142,7 +142,6 @@ fun FeedbackScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Card Scor General cu Inel Animat Warm Copper-Gold
                     item {
                         Column(
                             modifier = Modifier
@@ -155,7 +154,7 @@ fun FeedbackScreen(
                             Text(
                                 text = if (isEn) "OVERALL SCORE (CtCI RUBRIC)" else "SCOR GENERAL (RUBRICĂ CtCI)",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = ChampagneGold,
+                                color = WarmTheme.colors.accentText,
                                 fontWeight = FontWeight.Bold
                             )
                             WarmSemanticScoreRing(
@@ -167,13 +166,12 @@ fun FeedbackScreen(
                                 text = currentReport.summary,
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Medium,
-                                color = CrispWarmWhite,
+                                color = WarmTheme.colors.textPrimary,
                                 textAlign = TextAlign.Center
                             )
                         }
                     }
 
-                    // Puncte tari & Ce poți îmbunătăți
                     if (currentReport.strengths.isNotEmpty() || currentReport.improvements.isNotEmpty()) {
                         item {
                             Column(
@@ -233,7 +231,7 @@ fun FeedbackScreen(
                                             ) {
                                                 Text(
                                                     text = kw,
-                                                    color = ChampagneGold,
+                                                    color = WarmTheme.colors.accentText,
                                                     style = MaterialTheme.typography.labelMedium
                                                 )
                                             }
@@ -244,7 +242,6 @@ fun FeedbackScreen(
                         }
                     }
 
-                    // Metrici de ritm
                     analytics?.let { stats ->
                         item {
                             Row(
@@ -271,7 +268,6 @@ fun FeedbackScreen(
                         }
                     }
 
-                    // Analiză Vocală
                     voiceMetrics?.let { vm ->
                         item {
                             Column(
@@ -284,7 +280,7 @@ fun FeedbackScreen(
                                 Text(
                                     text = if (isEn) "VOCAL CONFIDENCE & INFLECTION" else "ANALIZĂ VOCALĂ (INFLEXIUNE & ÎNCREDERE)",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = ChampagneGold,
+                                    color = WarmTheme.colors.accentText,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Row(
@@ -303,13 +299,12 @@ fun FeedbackScreen(
                                 Text(
                                     text = if (isEn) vm.feedbackEn else vm.feedbackRo,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = CrispWarmWhite
+                                    color = WarmTheme.colors.textPrimary
                                 )
                             }
                         }
                     }
 
-                    // Limbaj Nonverbal
                     videoReport?.let { vReport ->
                         item {
                             Column(
@@ -322,7 +317,7 @@ fun FeedbackScreen(
                                 Text(
                                     text = if (isEn) "NON-VERBAL & BODY LANGUAGE (MEDIAPIPE)" else "LIMBAJ NONVERBAL & POSTURĂ (MEDIAPIPE)",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = ChampagneGold,
+                                    color = WarmTheme.colors.accentText,
                                     fontWeight = FontWeight.Bold
                                 )
 
@@ -348,12 +343,12 @@ fun FeedbackScreen(
                                     )
                                 }
 
-                                HorizontalDivider(color = SoftCopper.copy(alpha = 0.2f))
+                                HorizontalDivider(color = WarmTheme.colors.dividerColor)
 
                                 Text(
                                     text = if (isEn) vReport.feedbackEn else vReport.feedbackRo,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = CrispWarmWhite
+                                    color = WarmTheme.colors.textPrimary
                                 )
                             }
                         }
@@ -366,13 +361,13 @@ fun FeedbackScreen(
                                     text = if (isEn) "Questions & Answers" else "Întrebări și Răspunsuri",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = CrispWarmWhite
+                                    color = WarmTheme.colors.textPrimary
                                 )
                                 Text(
                                     text = if (isEn) "Tap a question to inspect CtCI criteria & ideal answer"
                                     else "Apasă pe o întrebare pentru criteriile CtCI și răspunsul ideal",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MutedSandTaupe
+                                    color = WarmTheme.colors.textSecondary
                                 )
                             }
                         }
@@ -409,12 +404,12 @@ fun MetricMiniItem(value: String, label: String) {
             text = value,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = ChampagneGold
+            color = WarmTheme.colors.accentText
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = MutedSandTaupe
+            color = WarmTheme.colors.textSecondary
         )
     }
 }
@@ -447,20 +442,20 @@ fun CompactQuestionCard(
                 Text(
                     text = if (isEn) "Question #$questionNumber" else "Întrebarea #$questionNumber",
                     style = MaterialTheme.typography.labelMedium,
-                    color = ChampagneGold,
+                    color = WarmTheme.colors.accentText,
                     fontWeight = FontWeight.Bold
                 )
                 if (totalKeywords > 0) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(WarmCopper.copy(alpha = 0.25f))
+                            .background(WarmCopper.copy(alpha = 0.22f))
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = "${review.matchedKeywords.size}/$totalKeywords ${if (isEn) "keywords" else "cuvinte cheie"}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = ChampagneGold,
+                            color = WarmTheme.colors.accentText,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -471,13 +466,13 @@ fun CompactQuestionCard(
                 text = review.questionText,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = CrispWarmWhite
+                color = WarmTheme.colors.textPrimary
             )
 
             Text(
                 text = "${if (isEn) "Your answer: " else "Răspunsul tău: "}${review.userResponse}",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MutedSandTaupe,
+                color = WarmTheme.colors.textSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -488,7 +483,7 @@ fun CompactQuestionCard(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = "Vezi detalii",
-            tint = MutedSandTaupe
+            tint = WarmTheme.colors.textSecondary
         )
     }
 }
@@ -516,7 +511,7 @@ fun QuestionDetailScreen(
                         Text(
                             text = if (isEn) "Question #$questionNumber Analysis" else "Analiză Întrebare #$questionNumber",
                             fontWeight = FontWeight.Bold,
-                            color = CrispWarmWhite
+                            color = WarmTheme.colors.textPrimary
                         )
                     },
                     navigationIcon = {
@@ -524,7 +519,7 @@ fun QuestionDetailScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = if (isEn) "Back" else "Înapoi",
-                                tint = CrispWarmWhite
+                                tint = WarmTheme.colors.textPrimary
                             )
                         }
                     }
@@ -539,7 +534,6 @@ fun QuestionDetailScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // 1. Card Întrebare
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -549,7 +543,7 @@ fun QuestionDetailScreen(
                     Text(
                         text = if (isEn) "QUESTION #$questionNumber" else "ÎNTREBAREA #$questionNumber",
                         style = MaterialTheme.typography.labelSmall,
-                        color = ChampagneGold,
+                        color = WarmTheme.colors.accentText,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(6.dp))
@@ -557,11 +551,10 @@ fun QuestionDetailScreen(
                         text = review.questionText,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = CrispWarmWhite
+                        color = WarmTheme.colors.textPrimary
                     )
                 }
 
-                // 2. Card Răspunsul Tău
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -571,25 +564,24 @@ fun QuestionDetailScreen(
                     Text(
                         text = if (isEn) "YOUR ANSWER" else "RĂSPUNSUL TĂU",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MutedSandTaupe,
+                        color = WarmTheme.colors.textSecondary,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = review.userResponse,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = CrispWarmWhite
+                        color = WarmTheme.colors.textPrimary
                     )
                 }
 
-                // 3. Card Răspuns Ideal AI (Amalia) cu bordură Warm Gold
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .warmGlassCard(
                             cornerRadius = 18.dp,
                             borderWidth = 1.4.dp,
-                            containerColor = Color(0xD9241D17),
+                            containerColor = WarmTheme.colors.glassElevated,
                             copperAlpha = 0.70f,
                             goldAlpha = 0.45f
                         )
@@ -602,13 +594,13 @@ fun QuestionDetailScreen(
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = null,
-                            tint = ChampagneGold,
+                            tint = WarmTheme.colors.accentText,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = if (isEn) "IDEAL AI ANSWER (AMALIA)" else "RĂSPUNS IDEAL AI (AMALIA)",
                             style = MaterialTheme.typography.labelSmall,
-                            color = ChampagneGold,
+                            color = WarmTheme.colors.accentText,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -616,11 +608,10 @@ fun QuestionDetailScreen(
                     Text(
                         text = review.referenceAnswer,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = CrispWarmWhite
+                        color = WarmTheme.colors.textPrimary
                     )
                 }
 
-                // 4. Cuvinte-cheie CtCI (FlowRow: Bifate ✓ & Omise ✗)
                 if (review.matchedKeywords.isNotEmpty() || review.missedKeywords.isNotEmpty()) {
                     Column(
                         modifier = Modifier
@@ -632,7 +623,7 @@ fun QuestionDetailScreen(
                         Text(
                             text = if (isEn) "CtCI KEYWORDS" else "CUVINTE-CHEIE CtCI",
                             style = MaterialTheme.typography.labelSmall,
-                            color = CrispWarmWhite,
+                            color = WarmTheme.colors.textPrimary,
                             fontWeight = FontWeight.Bold
                         )
 
@@ -677,7 +668,6 @@ fun QuestionDetailScreen(
                     }
                 }
 
-                // 5. Inel Potrivire Semantică
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -691,13 +681,13 @@ fun QuestionDetailScreen(
                             text = if (isEn) "Semantic Match Score" else "Scor de potrivire semantică",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = CrispWarmWhite
+                            color = WarmTheme.colors.textPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = if (isEn) "CtCI concepts coverage" else "Acoperire concepte CtCI",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MutedSandTaupe
+                            color = WarmTheme.colors.textSecondary
                         )
                     }
                     WarmSemanticScoreRing(
@@ -718,13 +708,13 @@ fun QuestionDetailScreen(
                             text = if (isEn) "💡 INTERVIEWER CRITERIA" else "💡 LA CE SE UITĂ INTERVIEVATORUL",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = ChampagneGold
+                            color = WarmTheme.colors.accentText
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = review.interviewerTip,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = CrispWarmWhite
+                            color = WarmTheme.colors.textPrimary
                         )
                     }
                 }
@@ -739,6 +729,10 @@ fun WarmSemanticScoreRing(
     ringSize: Dp = 100.dp,
     strokeWidth: Dp = 10.dp
 ) {
+    val textColor = WarmTheme.colors.textPrimary
+    val trackColor = textColor.copy(alpha = 0.12f)
+    val accentGold = WarmTheme.colors.accentText
+
     val animatedProgress by animateFloatAsState(
         targetValue = (percentage.coerceIn(0, 100)) / 100f,
         animationSpec = tween(durationMillis = 850),
@@ -752,7 +746,7 @@ fun WarmSemanticScoreRing(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val strokePx = strokeWidth.toPx()
             drawArc(
-                color = Color.White.copy(alpha = 0.10f),
+                color = trackColor,
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -760,7 +754,7 @@ fun WarmSemanticScoreRing(
             )
             drawArc(
                 brush = Brush.sweepGradient(
-                    colors = listOf(WarmCopper, WarmAmber, ChampagneGold, WarmCopper)
+                    colors = listOf(WarmCopper, WarmAmber, accentGold, WarmCopper)
                 ),
                 startAngle = -90f,
                 sweepAngle = 360f * animatedProgress,
@@ -772,7 +766,7 @@ fun WarmSemanticScoreRing(
             text = "$percentage%",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.ExtraBold,
-            color = CrispWarmWhite
+            color = textColor
         )
     }
 }

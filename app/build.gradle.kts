@@ -112,4 +112,6 @@ dependencies {
     // TensorFlow Lite / MediaPipe Tasks Vision (rulează modele .tflite / .task on-device)
     implementation("com.google.mediapipe:tasks-vision:0.10.14")
     //implementation("org.tensorflow:tensorflow-lite:2.14.0")
+
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 }
